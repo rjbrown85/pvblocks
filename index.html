@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Base 10 Place Value Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input[type=text] {
+      -moz-appearance: textfield;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col font-sans overflow-hidden">
+
+  <!-- TOP BAR: PLACE VALUE CHART WITH MODE TOGGLE -->
+  <header class="bg-white border-b border-slate-300 py-2 px-3 shrink-0 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-col gap-1.5">
+      
+      <!-- Top Row: Title, Mode Switcher, Total Display -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <h1 class="text-base font-bold text-slate-800">
+            Base 10 Block Visualizer
+          </h1>
+          
+          <!-- Mode Selector for Place Value Chart Header -->
+          <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-300 text-xs">
+            <span class="text-slate-500 font-semibold px-1 text-[11px]">Chart Labels:</span>
+            <button id="btn-mode-standard" onclick="setLabelMode('standard')" class="px-2 py-0.5 rounded font-semibold transition bg-white text-slate-800 shadow-sm border border-slate-300">
+              Place Value
+            </button>
+            <button id="btn-mode-exponents" onclick="setLabelMode('exponents')" class="px-2 py-0.5 rounded font-semibold transition text-slate-600 hover:text-slate-900">
+              Exponents
+            </button>
+            <button id="btn-mode-expressions" onclick="setLabelMode('expressions')" class="px-2 py-0.5 rounded font-semibold transition text-slate-600 hover:text-slate-900">
+              Expressions
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="text-xs font-medium text-slate-600">
+            Total: <span id="display-number" class="font-mono font-bold text-slate-900 text-sm bg-slate-100 px-2 py-0.5 rounded border border-slate-300">1</span>
+          </div>
+          <button onclick="clearAll()" class="px-2.5 py-0.5 text-xs font-semibold rounded bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 transition">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Interactive Place Value Input Strip -->
+      <div class="overflow-x-auto custom-scrollbar py-2">
+        <div class="inline-flex items-center gap-1.5 min-w-max mx-auto w-full justify-center my-0.5">
+
+          <!-- Millions -->
+          <div id="card-millions" onclick="selectPlaceValue('millions')" class="pv-card flex flex-col items-center justify-between w-[130px] min-h-[92px] bg-purple-50 border-2 border-purple-400 hover:border-purple-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-millions" class="text-[10px] font-bold text-purple-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Millions</span>
+            <span id="sub-millions" class="text-[9px] text-purple-600 font-mono text-center pointer-events-none">1,000,000</span>
+            <input type="text" maxlength="1" id="pv-millions" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-purple-300 text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+
+          <!-- 100 Thousands -->
+          <div id="card-hundred-thousands" onclick="selectPlaceValue('hundred-thousands')" class="pv-card flex flex-col items-center justify-between w-[118px] min-h-[92px] bg-indigo-50 border-2 border-indigo-400 hover:border-indigo-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-hundred-thousands" class="text-[10px] font-bold text-indigo-700 uppercase text-center leading-tight pointer-events-none tracking-tight">100 Thou</span>
+            <span id="sub-hundred-thousands" class="text-[9px] text-indigo-600 font-mono text-center pointer-events-none">100,000</span>
+            <input type="text" maxlength="1" id="pv-hundred-thousands" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-indigo-300 text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+
+          <!-- 10 Thousands -->
+          <div id="card-ten-thousands" onclick="selectPlaceValue('ten-thousands')" class="pv-card flex flex-col items-center justify-between w-[106px] min-h-[92px] bg-blue-50 border-2 border-blue-400 hover:border-blue-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-ten-thousands" class="text-[10px] font-bold text-blue-700 uppercase text-center leading-tight pointer-events-none tracking-tight">10 Thou</span>
+            <span id="sub-ten-thousands" class="text-[9px] text-blue-600 font-mono text-center pointer-events-none">10,000</span>
+            <input type="text" maxlength="1" id="pv-ten-thousands" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-blue-300 text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <!-- Thousands -->
+          <div id="card-thousands" onclick="selectPlaceValue('thousands')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-cyan-50 border-2 border-cyan-400 hover:border-cyan-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-thousands" class="text-[10px] font-bold text-cyan-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Thousands</span>
+            <span id="sub-thousands" class="text-[9px] text-cyan-600 font-mono text-center pointer-events-none">1,000</span>
+            <input type="text" maxlength="1" id="pv-thousands" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-cyan-300 text-cyan-900 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+          </div>
+
+          <!-- Hundreds -->
+          <div id="card-hundreds" onclick="selectPlaceValue('hundreds')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-emerald-50 border-2 border-emerald-400 hover:border-emerald-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-hundreds" class="text-[10px] font-bold text-emerald-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Hundreds</span>
+            <span id="sub-hundreds" class="text-[9px] text-emerald-600 font-mono text-center pointer-events-none">100</span>
+            <input type="text" maxlength="1" id="pv-hundreds" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-emerald-300 text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <!-- Tens -->
+          <div id="card-tens" onclick="selectPlaceValue('tens')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-amber-50 border-2 border-amber-400 hover:border-amber-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-tens" class="text-[10px] font-bold text-amber-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Tens</span>
+            <span id="sub-tens" class="text-[9px] text-amber-600 font-mono text-center pointer-events-none">10</span>
+            <input type="text" maxlength="1" id="pv-tens" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-amber-300 text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+
+          <!-- Ones -->
+          <div id="card-ones" onclick="selectPlaceValue('ones')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-[#FF94CA]/20 border-2 border-[#FF94CA] hover:border-pink-500 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-ones" class="text-[10px] font-bold text-pink-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Ones</span>
+            <span id="sub-ones" class="text-[9px] text-pink-600 font-mono text-center pointer-events-none">1</span>
+            <input type="text" maxlength="1" id="pv-ones" value="1" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-pink-300 text-pink-900 focus:outline-none focus:ring-2 focus:ring-pink-500">
+          </div>
+
+          <!-- Decimal Point Separator -->
+          <div class="flex flex-col items-center justify-center px-1">
+            <div class="text-4xl font-black text-slate-700 select-none">.</div>
+          </div>
+
+          <!-- Tenths -->
+          <div id="card-tenths" onclick="selectPlaceValue('tenths')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-rose-50 border-2 border-rose-400 hover:border-rose-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-tenths" class="text-[10px] font-bold text-rose-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Tenths</span>
+            <span id="sub-tenths" class="text-[9px] text-rose-600 font-mono text-center pointer-events-none">1/10 = 0.1</span>
+            <input type="text" maxlength="1" id="pv-tenths" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-rose-300 text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <!-- Hundredths -->
+          <div id="card-hundredths" onclick="selectPlaceValue('hundredths')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-fuchsia-50 border-2 border-fuchsia-400 hover:border-fuchsia-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-hundredths" class="text-[10px] font-bold text-fuchsia-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Hundredths</span>
+            <span id="sub-hundredths" class="text-[9px] text-fuchsia-600 font-mono text-center pointer-events-none">1/100 = 0.01</span>
+            <input type="text" maxlength="1" id="pv-hundredths" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-fuchsia-300 text-fuchsia-900 focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+          </div>
+
+          <!-- Thousandths -->
+          <div id="card-thousandths" onclick="selectPlaceValue('thousandths')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-violet-50 border-2 border-violet-400 hover:border-violet-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
+            <span id="title-thousandths" class="text-[10px] font-bold text-violet-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Thousandths</span>
+            <span id="sub-thousandths" class="text-[9px] text-violet-600 font-mono text-center pointer-events-none">1/1000 = 0.001</span>
+            <input type="text" maxlength="1" id="pv-thousandths" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
+              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-violet-300 text-violet-900 focus:outline-none focus:ring-2 focus:ring-violet-500">
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CANVAS AREA -->
+  <main class="relative flex-1 bg-slate-50 overflow-hidden cursor-grab active:cursor-grabbing" id="canvas-container">
+    <canvas id="blockCanvas" class="w-full h-full block"></canvas>
+
+    <!-- FLOATING ZOOM BAR -->
+    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white border border-slate-300 rounded-full px-4 py-2 shadow-lg flex items-center gap-3 text-xs">
+      <button onclick="manualZoom(0.7)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border border-slate-300 flex items-center justify-center text-base">
+        -
+      </button>
+      <span class="font-semibold text-slate-600">Zoom</span>
+      <button onclick="manualZoom(1.4)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border border-slate-300 flex items-center justify-center text-base">
+        +
+      </button>
+      <div class="h-4 w-px bg-slate-300"></div>
+      <button onclick="autoFitCamera()" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-medium transition">
+        Recenter
+      </button>
+      <button id="btn-fit-all" onclick="clearSelectionAndFitAll()" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-300 transition">
+        Fit All
+      </button>
+    </div>
+  </main>
+
+  <!-- JS LOGIC -->
+  <script>
+    let currentLabelMode = 'standard';
+    let selectedPlaceId = 'ones'; // default selected target
+
+    const PLACE_VALUES = [
+      { 
+        id: 'millions', 
+        name: 'Millions', 
+        exponent: '10⁶', 
+        expression: '10×10×10×10×10×10', 
+        valDisplay: '1,000,000', 
+        subDisplay: '1,000,000', 
+        dim: [100, 100, 100], step: 10, 
+        topColor: '#C084FC', rightColor: '#9333EA', leftColor: '#7E22CE', labelColor: '#7E22CE' 
+      },
+      { 
+        id: 'hundred-thousands', 
+        name: '100 Thou', 
+        exponent: '10⁵', 
+        expression: '10×10×10×10×10', 
+        valDisplay: '100,000', 
+        subDisplay: '100,000', 
+        dim: [10, 100, 100], step: 10, 
+        topColor: '#818CF8', rightColor: '#4F46E5', leftColor: '#4338CA', labelColor: '#4338CA' 
+      },
+      { 
+        id: 'ten-thousands', 
+        name: '10 Thou', 
+        exponent: '10⁴', 
+        expression: '10×10×10×10', 
+        valDisplay: '10,000', 
+        subDisplay: '10,000', 
+        dim: [10, 10, 100], step: 10, 
+        topColor: '#60A5FA', rightColor: '#2563EB', leftColor: '#1D4ED8', labelColor: '#1D4ED8' 
+      },
+      { 
+        id: 'thousands', 
+        name: 'Thousands', 
+        exponent: '10³', 
+        expression: '10×10×10', 
+        valDisplay: '1,000', 
+        subDisplay: '1,000', 
+        dim: [10, 10, 10], step: 1, 
+        topColor: '#22D3EE', rightColor: '#0891B2', leftColor: '#0E7490', labelColor: '#0E7490' 
+      },
+      { 
+        id: 'hundreds', 
+        name: 'Hundreds', 
+        exponent: '10²', 
+        expression: '10×10', 
+        valDisplay: '100', 
+        subDisplay: '100', 
+        dim: [1, 10, 10], step: 1, 
+        topColor: '#34D399', rightColor: '#059669', leftColor: '#047857', labelColor: '#047857' 
+      },
+      { 
+        id: 'tens', 
+        name: 'Tens', 
+        exponent: '10¹', 
+        expression: '10', 
+        valDisplay: '10', 
+        subDisplay: '10', 
+        dim: [1, 1, 10], step: 1, 
+        topColor: '#FBBF24', rightColor: '#D97706', leftColor: '#B45309', labelColor: '#B45309' 
+      },
+      { 
+        id: 'ones', 
+        name: 'Ones', 
+        exponent: '10⁰', 
+        expression: '1', 
+        valDisplay: '1', 
+        subDisplay: '1', 
+        dim: [1, 1, 1], step: 0, 
+        topColor: '#FF94CA', rightColor: '#E11D48', leftColor: '#BE123C', labelColor: '#BE123C' 
+      },
+      { 
+        id: 'tenths', 
+        name: 'Tenths', 
+        exponent: '10⁻¹', 
+        expression: '1/10', 
+        valDisplay: '0.1', 
+        subDisplay: '1/10 = 0.1', 
+        dim: [0.1, 1, 1], step: 0.1, 
+        topColor: '#FB7185', rightColor: '#E11D48', leftColor: '#9F1239', labelColor: '#9F1239' 
+      },
+      { 
+        id: 'hundredths', 
+        name: 'Hundredths', 
+        exponent: '10⁻²', 
+        expression: '1/100', 
+        valDisplay: '0.01', 
+        subDisplay: '1/100 = 0.01', 
+        dim: [0.1, 0.1, 1], step: 0.1, 
+        topColor: '#E879F9', rightColor: '#C026D3', leftColor: '#86198F', labelColor: '#86198F' 
+      },
+      { 
+        id: 'thousandths', 
+        name: 'Thousandths', 
+        exponent: '10⁻³', 
+        expression: '1/1000', 
+        valDisplay: '0.001', 
+        subDisplay: '1/1000 = 0.001', 
+        dim: [0.1, 0.1, 0.1], step: 0, 
+        topColor: '#A78BFA', rightColor: '#7C3AED', leftColor: '#5B21B6', labelColor: '#5B21B6' 
+      }
+    ];
+
+    let canvas, ctx;
+    let camera = { x: 0, y: 0, scale: 20, targetX: 0, targetY: 0, targetScale: 20 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let mouseUpStart = { x: 0, y: 0 };
+    let cameraStart = { x: 0, y: 0 };
+    let renderedHitBoxes = [];
+
+    function lightenColor(color, percent) {
+      let num = parseInt(color.replace('#', ''), 16);
+      let amt = Math.round(2.55 * percent);
+      let R = (num >> 16) + amt;
+      let G = (num >> 8 & 0x00FF) + amt;
+      let B = (num & 0x0000FF) + amt;
+      return '#' + (0x1000000 + (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 + (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 + (B < 255 ? (B < 1 ? 0 : B) : 255)).toString(16).slice(1);
+    }
+
+    window.onload = function() {
+      canvas = document.getElementById('blockCanvas');
+      ctx = canvas.getContext('2d');
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      setupEvents();
+      updateNumberDisplay();
+      renderChartHeaders();
+      updateCardHighlights();
+      autoFitCamera();
+      requestAnimationFrame(animLoop);
+    };
+
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+      redraw();
+    }
+
+    function setupEvents() {
+      const container = document.getElementById('canvas-container');
+
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        dragStart = { x: e.clientX, y: e.clientY };
+        mouseUpStart = { x: e.clientX, y: e.clientY };
+        cameraStart = { x: camera.x, y: camera.y };
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        camera.x = cameraStart.x + (e.clientX - dragStart.x);
+        camera.y = cameraStart.y + (e.clientY - dragStart.y);
+        camera.targetX = camera.x;
+        camera.targetY = camera.y;
+        redraw();
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+
+        const distMoved = Math.hypot(e.clientX - mouseUpStart.x, e.clientY - mouseUpStart.y);
+        if (distMoved < 5) {
+          handleCanvasClick(e);
+        }
+      });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.15 : 0.85;
+        zoomAtPoint(mouseX, mouseY, factor);
+      }, { passive: false });
+    }
+
+    function handleCanvasClick(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      for (let i = renderedHitBoxes.length - 1; i >= 0; i--) {
+        const hb = renderedHitBoxes[i];
+        if (clickX >= hb.minX && clickX <= hb.maxX && clickY >= hb.minY && clickY <= hb.maxY) {
+          selectPlaceValue(hb.id);
+          return;
+        }
+      }
+    }
+
+    function selectPlaceValue(id) {
+      selectedPlaceId = id;
+      updateCardHighlights();
+      autoFitCamera();
+    }
+
+    function clearSelectionAndFitAll() {
+      selectedPlaceId = null;
+      updateCardHighlights();
+      autoFitCamera();
+    }
+
+    function updateCardHighlights() {
+      PLACE_VALUES.forEach(pv => {
+        const card = document.getElementById(`card-${pv.id}`);
+        if (!card) return;
+        
+        if (selectedPlaceId === pv.id) {
+          card.classList.add('bg-white', 'shadow-md', 'scale-105', 'z-10', 'brightness-110');
+          card.classList.remove('ring-4', 'ring-slate-800');
+        } else {
+          card.classList.remove('bg-white', 'shadow-md', 'scale-105', 'z-10', 'brightness-110', 'ring-4', 'ring-slate-800');
+        }
+      });
+    }
+
+    function setLabelMode(mode) {
+      currentLabelMode = mode;
+      
+      const btnStandard = document.getElementById('btn-mode-standard');
+      const btnExponents = document.getElementById('btn-mode-exponents');
+      const btnExpressions = document.getElementById('btn-mode-expressions');
+
+      const activeClass = 'px-2.5 py-1 rounded font-semibold transition bg-white text-slate-800 shadow-sm border border-slate-300';
+      const inactiveClass = 'px-2.5 py-1 rounded font-semibold transition text-slate-600 hover:text-slate-900 border border-transparent';
+
+      btnStandard.className = mode === 'standard' ? activeClass : inactiveClass;
+      btnExponents.className = mode === 'exponents' ? activeClass : inactiveClass;
+      btnExpressions.className = mode === 'expressions' ? activeClass : inactiveClass;
+
+      renderChartHeaders();
+      redraw();
+    }
+
+    function renderChartHeaders() {
+      PLACE_VALUES.forEach(pv => {
+        const titleElem = document.getElementById(`title-${pv.id}`);
+        const subElem = document.getElementById(`sub-${pv.id}`);
+
+        if (!titleElem || !subElem) return;
+
+        if (currentLabelMode === 'standard') {
+          titleElem.innerText = pv.name;
+          subElem.innerText = pv.subDisplay;
+        } else if (currentLabelMode === 'exponents') {
+          titleElem.innerText = pv.exponent;
+          subElem.innerText = pv.subDisplay;
+        } else if (currentLabelMode === 'expressions') {
+          titleElem.innerText = pv.expression;
+          subElem.innerText = pv.subDisplay;
+        }
+      });
+    }
+
+    function zoomAtPoint(screenX, screenY, factor) {
+      const oldScale = camera.targetScale;
+      const newScale = Math.max(0.2, Math.min(3000, oldScale * factor));
+      const actualFactor = newScale / oldScale;
+
+      camera.targetX = screenX - (screenX - camera.targetX) * actualFactor;
+      camera.targetY = screenY - (screenY - camera.targetY) * actualFactor;
+      camera.targetScale = newScale;
+    }
+
+    function manualZoom(factor) {
+      zoomAtPoint(canvas.width / 2, canvas.height / 2, factor);
+    }
+
+    function handleInput(elem) {
+      let val = elem.value.replace(/[^0-9]/g, '');
+      if (val.length > 1) val = val.charAt(val.length - 1);
+      elem.value = val === '' ? '0' : val;
+      updateNumberDisplay();
+      
+      const parentCard = elem.closest('.pv-card');
+      if (parentCard) {
+        const cardId = parentCard.id.replace('card-', '');
+        selectedPlaceId = cardId;
+        updateCardHighlights();
+      }
+      
+      autoFitCamera();
+    }
+
+    function clearAll() {
+      PLACE_VALUES.forEach(pv => {
+        document.getElementById(`pv-${pv.id}`).value = '0';
+      });
+      document.getElementById('pv-ones').value = '1';
+      selectedPlaceId = 'ones';
+      updateCardHighlights();
+      updateNumberDisplay();
+      autoFitCamera();
+    }
+
+    function getDigits() {
+      const digits = {};
+      PLACE_VALUES.forEach(pv => {
+        const input = document.getElementById(`pv-${pv.id}`);
+        digits[pv.id] = parseInt(input ? input.value : '0', 10) || 0;
+      });
+      return digits;
+    }
+
+    function updateNumberDisplay() {
+      const d = getDigits();
+      let intVal = `${d['millions']}${d['hundred-thousands']}${d['ten-thousands']}${d['thousands']}${d['hundreds']}${d['tens']}${d['ones']}`;
+      let intFormatted = parseInt(intVal, 10).toLocaleString('en-US');
+      let decVal = `${d['tenths']}${d['hundredths']}${d['thousandths']}`;
+      document.getElementById('display-number').innerText = `${intFormatted}.${decVal}`;
+    }
+
+    function autoFitCamera() {
+      const digits = getDigits();
+      let currentX = 0;
+      const baseGap = 10;
+
+      let minX = Infinity, maxX = -Infinity;
+      let minY = Infinity, maxY = -Infinity;
+      let maxZ = 0;
+      let hasActive = false;
+
+      if (selectedPlaceId) {
+        let selX = 0;
+
+        PLACE_VALUES.forEach((pv) => {
+          const count = digits[pv.id];
+          const [w, l, h] = pv.dim;
+
+          if (pv.id === selectedPlaceId) {
+            const effectiveCount = Math.max(count, 1);
+            const spacingY = (pv.id === 'millions') ? 20 : (pv.id === 'hundred-thousands' ? 15 : 2.5);
+            const totalL = (effectiveCount - 1) * (l + spacingY) + l;
+
+            minX = selX;
+            maxX = selX + w;
+            minY = 0;
+            maxY = totalL;
+            maxZ = h;
+            hasActive = true;
+          }
+
+          let step = Math.max(w, 1.5) + baseGap;
+          if (pv.id === 'millions') step = w + 40;
+          else if (pv.id === 'hundred-thousands') step = w + 20;
+          else if (pv.id === 'thousands') step = w + 15;
+
+          selX += step;
+        });
+      } else {
+        PLACE_VALUES.forEach((pv) => {
+          const count = digits[pv.id];
+          const [w, l, h] = pv.dim;
+
+          if (count > 0) {
+            hasActive = true;
+            const spacingY = (pv.id === 'millions') ? 20 : (pv.id === 'hundred-thousands' ? 15 : 2.5);
+            const totalL = (count - 1) * (l + spacingY) + l;
+
+            const x0 = currentX;
+            const x1 = currentX + w;
+            const y0 = 0;
+            const y1 = totalL;
+
+            if (x0 < minX) minX = x0;
+            if (x1 > maxX) maxX = x1;
+            if (y0 < minY) minY = y0;
+            if (y1 > maxY) maxY = y1;
+            if (h > maxZ) maxZ = h;
+          }
+
+          let step = Math.max(w, 1.5) + baseGap;
+          if (pv.id === 'millions') step = w + 40;
+          else if (pv.id === 'hundred-thousands') step = w + 20;
+          else if (pv.id === 'thousands') step = w + 15;
+
+          currentX += step;
+        });
+      }
+
+      if (!hasActive) {
+        let onesX = 0;
+        PLACE_VALUES.slice(0, 6).forEach(pv => {
+          let step = Math.max(pv.dim[0], 1.5) + baseGap;
+          if (pv.id === 'millions') step = pv.dim[0] + 40;
+          else if (pv.id === 'hundred-thousands') step = pv.dim[0] + 20;
+          else if (pv.id === 'thousands') step = pv.dim[0] + 15;
+          onesX += step;
+        });
+        minX = onesX; maxX = onesX + 1;
+        minY = 0; maxY = 1;
+        maxZ = 1;
+      }
+
+      const xc = (minX + maxX) / 2;
+      const yc = (minY + maxY) / 2;
+      const zc = maxZ / 2;
+
+      const spanX = maxX - minX;
+      const spanY = maxY - minY;
+      const spanZ = maxZ;
+
+      const padX = Math.max(spanX, 2.5);
+      const padY = Math.max(spanY, 2.5);
+      const padZ = Math.max(spanZ, 2.5);
+
+      const cos30 = 0.866;
+      const widthSpan = (padX + padY) * cos30;
+      const heightSpan = (padX + padY) * 0.5 + padZ;
+
+      const targetW = canvas.width * 0.60;
+      const targetH = canvas.height * 0.45;
+
+      const scaleW = targetW / widthSpan;
+      const scaleH = targetH / heightSpan;
+
+      let fitScale = Math.min(scaleW, scaleH);
+      fitScale = Math.max(0.35, Math.min(1200, fitScale));
+
+      camera.targetScale = fitScale;
+      camera.targetX = (canvas.width / 2) - (xc - yc) * cos30 * fitScale;
+      camera.targetY = (canvas.height / 2) - ((xc + yc) * 0.5 - zc) * fitScale;
+    }
+
+    function animLoop() {
+      let needsDraw = false;
+      if (Math.abs(camera.x - camera.targetX) > 0.05) {
+        camera.x += (camera.targetX - camera.x) * 0.2;
+        needsDraw = true;
+      }
+      if (Math.abs(camera.y - camera.targetY) > 0.05) {
+        camera.y += (camera.targetY - camera.y) * 0.2;
+        needsDraw = true;
+      }
+      if (Math.abs(camera.scale - camera.targetScale) > 0.005) {
+        camera.scale += (camera.targetScale - camera.scale) * 0.2;
+        needsDraw = true;
+      }
+      if (needsDraw) redraw();
+      requestAnimationFrame(animLoop);
+    }
+
+    function project(x, y, z) {
+      const cos30 = 0.866;
+      const sin30 = 0.5;
+      const isoX = (x - y) * cos30 * camera.scale;
+      const isoY = (x + y) * sin30 * camera.scale - (z * camera.scale);
+      return { x: camera.x + isoX, y: camera.y + isoY };
+    }
+
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const digits = getDigits();
+
+      let currentX = 0;
+      const baseGap = 10;
+      renderedHitBoxes = [];
+
+      PLACE_VALUES.forEach((pv) => {
+        const count = digits[pv.id];
+        const [w, l, h] = pv.dim;
+        let bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, id: pv.id };
+
+        const updateBounds = (pt) => {
+          if (pt.x < bounds.minX) bounds.minX = pt.x;
+          if (pt.x > bounds.maxX) bounds.maxX = pt.x;
+          if (pt.y < bounds.minY) bounds.minY = pt.y;
+          if (pt.y > bounds.maxY) bounds.maxY = pt.y;
+        };
+
+        if (count > 0) {
+          for (let i = 0; i < count; i++) {
+            let bx = currentX;
+            let by = i * (l + 2.5);
+            if (pv.id === 'millions') by = i * (l + 20);
+            drawIsoBlock(bx, by, 0, w, l, h, pv, updateBounds);
+          }
+          drawLabel(currentX, 0, w, l, h, count, pv, updateBounds);
+        } else {
+          drawEmptySlot(currentX, 0, w, l, pv, updateBounds);
+        }
+
+        bounds.minX -= 6; bounds.maxX += 6;
+        bounds.minY -= 6; bounds.maxY += 6;
+        renderedHitBoxes.push(bounds);
+
+        let step = Math.max(w, 1.5) + baseGap;
+        if (pv.id === 'millions') step = w + 40;
+        else if (pv.id === 'hundred-thousands') step = w + 20;
+        else if (pv.id === 'thousands') step = w + 15;
+
+        currentX += step;
+      });
+    }
+
+    function drawIsoBlock(x, y, z, w, l, h, pv, updateBounds) {
+      const p1 = project(x + w, y, z);
+      const p2 = project(x + w, y + l, z);
+      const p3 = project(x, y + l, z);
+      const p4 = project(x, y, z + h);
+      const p5 = project(x + w, y, z + h);
+      const p6 = project(x + w, y + l, z + h);
+      const p7 = project(x, y + l, z + h);
+
+      [p1, p2, p3, p4, p5, p6, p7].forEach(pt => updateBounds(pt));
+
+      const isSelected = selectedPlaceId === pv.id;
+
+      const topCol = isSelected ? lightenColor(pv.topColor, 30) : pv.topColor;
+      const leftCol = isSelected ? lightenColor(pv.leftColor, 30) : pv.leftColor;
+      const rightCol = isSelected ? lightenColor(pv.rightColor, 30) : pv.rightColor;
+
+      // Top Face
+      ctx.fillStyle = topCol;
+      ctx.beginPath();
+      ctx.moveTo(p4.x, p4.y); ctx.lineTo(p5.x, p5.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p7.x, p7.y);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = Math.max(0.6, Math.min(2.0, camera.scale * 0.04));
+      ctx.stroke();
+
+      // Left Face
+      ctx.fillStyle = leftCol;
+      ctx.beginPath();
+      ctx.moveTo(p3.x, p3.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p7.x, p7.y);
+      ctx.closePath(); ctx.fill();
+      ctx.stroke();
+
+      // Right Face
+      ctx.fillStyle = rightCol;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p5.x, p5.y);
+      ctx.closePath(); ctx.fill();
+      ctx.stroke();
+
+      // Sub-piece breakdown grid lines
+      if (pv.step && pv.step > 0) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = Math.max(0.5, Math.min(1.5, camera.scale * 0.025));
+        ctx.beginPath();
+
+        const step = pv.step;
+        const eps = 1e-4;
+
+        // Top Face Grid (at z + h)
+        for (let dy = step; dy < l - eps; dy += step) {
+          const a = project(x, y + dy, z + h);
+          const b = project(x + w, y + dy, z + h);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        }
+        for (let dx = step; dx < w - eps; dx += step) {
+          const a = project(x + dx, y, z + h);
+          const b = project(x + dx, y + l, z + h);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        }
+
+        // Left Face Grid (at y + l)
+        for (let dz = step; dz < h - eps; dz += step) {
+          const a = project(x, y + l, z + dz);
+          const b = project(x + w, y + l, z + dz);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        }
+        for (let dx = step; dx < w - eps; dx += step) {
+          const a = project(x + dx, y + l, z);
+          const b = project(x + dx, y + l, z + h);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        }
+
+        // Right Face Grid (at x + w)
+        for (let dz = step; dz < h - eps; dz += step) {
+          const a = project(x + w, y, z + dz);
+          const b = project(x + w, y + l, z + dz);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        }
+        for (let dy = step; dy < l - eps; dy += step) {
+          const a = project(x + w, y + dy, z);
+          const b = project(x + w, y + dy, z + h);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        }
+
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawEmptySlot(x, y, w, l, pv, updateBounds) {
+      const p0 = project(x, y, 0);
+      const p1 = project(x + Math.max(w, 1), y, 0);
+      const p2 = project(x + Math.max(w, 1), y + Math.max(l, 1), 0);
+      const p3 = project(x, y + Math.max(l, 1), 0);
+
+      [p0, p1, p2, p3].forEach(pt => updateBounds(pt));
+
+      const isSelected = selectedPlaceId === pv.id;
+
+      ctx.save();
+      ctx.strokeStyle = isSelected ? lightenColor(pv.topColor, 20) : '#94A3B8';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.closePath(); ctx.stroke();
+      if (isSelected) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawLabel(x, y, w, l, h, count, pv, updateBounds) {
+      const topPos = project(x + w/2, y + l/2, Math.max(h, 1) + 2.5);
+
+      ctx.save();
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+
+      let labelText = `${pv.name}: ${count}`;
+      if (currentLabelMode === 'exponents') {
+        labelText = `${pv.exponent}: ${count}`;
+      } else if (currentLabelMode === 'expressions') {
+        labelText = `${pv.expression}: ${count}`;
+      }
+
+      const metrics = ctx.measureText(labelText);
+      const bgWidth = metrics.width + 12;
+
+      updateBounds({ x: topPos.x - bgWidth/2, y: topPos.y - 10 });
+      updateBounds({ x: topPos.x + bgWidth/2, y: topPos.y + 8 });
+
+      const isSelected = selectedPlaceId === pv.id;
+
+      ctx.fillStyle = isSelected ? lightenColor(pv.labelColor, 30) : pv.labelColor;
+      ctx.beginPath();
+      ctx.roundRect(topPos.x - bgWidth/2, topPos.y - 10, bgWidth, 18, 4);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(labelText, topPos.x, topPos.y + 3);
+      ctx.restore();
+    }
+  </script>
+</body>
+</html>
