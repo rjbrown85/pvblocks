@@ -4,176 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Base 10 Place Value Explorer</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    input[type=text] {
-      -moz-appearance: textfield;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      height: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
+    :root { --pink:#f2a5ce; --ink:#611240; --cream:#fffdf7; --rim:#834767; --raised:inset 2px 3px 5px #ffffffa6,inset -3px -4px 6px #61124024,0 3px 0 #61124033,0 5px 10px #61124024; }
+    * { box-sizing:border-box; }
+    body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; background:var(--pink); color:#291725; font:16px/1.3 'Helvetica Neue',Arial,sans-serif; user-select:none; }
+    header { padding:clamp(8px,1.5vw,20px) clamp(8px,2vw,28px) 0; }
+    .bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; background:var(--ink); color:var(--cream); border-radius:22px; padding:12px 18px; box-shadow:inset 1px 2px 4px #ffffff30,0 4px 8px #61124027; }
+    h1 { margin:0; font-size:clamp(19px,2.2vw,32px); letter-spacing:-.045em; }
+    .modes,.readout,.zoom { display:flex; align-items:center; gap:6px; }
+    .modes { padding:4px; border-radius:16px; background:#420d2d; }
+    button,input { font:inherit; color:inherit; }
+    button { cursor:pointer; font-weight:750; }
+    .bar button,.zoom button { border:1px solid transparent; padding:7px 12px; border-radius:12px; font-size:14px; }
+    .modes button { background:transparent; color:#fffdf7; }
+    .modes button[aria-pressed=true],.zoom button { background:var(--cream); color:var(--ink); box-shadow:var(--raised); }
+    .readout { gap:10px; font-weight:700; }
+    #display-number { font-variant-numeric:tabular-nums; font-size:20px; }
+    .readout button { color:var(--ink); background:#ffd8eb; }
+    button:focus-visible,input:focus-visible { outline:3px solid #1460b3; outline-offset:2px; }
+    .chart-scroll { overflow-x:auto; padding:11px 3px 9px; }
+    .chart { display:flex; align-items:stretch; gap:6px; min-width:max-content; }
+    .pv-card { flex:1; min-width:85px; text-align:center; background:color-mix(in srgb,var(--hue) 28%,var(--cream)); border:2px solid color-mix(in srgb,var(--hue) 65%,#33232b); border-radius:18px; padding:6px; box-shadow:var(--raised); cursor:pointer; }
+    .pv-card.selected { outline:2px solid var(--ink); outline-offset:1px; }
+    .place { display:grid; justify-items:center; align-content:start; gap:3px; width:100%; padding:0; border:0; background:transparent; font-size:13px; }
+    .swatch { width:26px; height:10px; border-radius:6px; background:var(--hue); border:1px solid #0004; box-shadow:inset 1px 2px 2px #ffffff70; }
+    .place small { font-size:11px; font-weight:550; }
+    .pv-card input { margin-top:5px; width:42px; border:1px solid #705562; border-radius:9px; text-align:center; background:var(--cream); box-shadow:inset 1px 2px 3px #61124024; font-size:20px; font-weight:800; }
+    .decimal { align-self:end; margin-bottom:6px; font-size:34px; font-weight:900; color:var(--ink); }
+    main { margin:2px clamp(8px,2vw,28px) 14px; flex:1; min-height:0; overflow:hidden; position:relative; border:3px solid var(--rim); border-radius:24px; background-color:var(--cream); background-image:radial-gradient(#ceb4c34d 1px, transparent 1px); background-size:20px 20px; box-shadow:inset 2px 3px 9px #61124022,0 5px 10px #61124026; cursor:grab; }
+    canvas { width:100%; height:100%; display:block; }
+    .zoom { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:6px; border:2px solid var(--rim); border-radius:18px; background:#f7c2de; color:var(--ink); box-shadow:var(--raised); font-weight:700; }
+    @media(max-width:660px){ .bar { gap:6px; padding:9px; } .modes { order:3; } .bar button,.zoom button { padding:6px 8px; } .readout { gap:5px; } }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 h-screen flex flex-col font-sans overflow-hidden">
-
-  <!-- TOP BAR: PLACE VALUE CHART WITH MODE TOGGLE -->
-  <header class="bg-white border-b border-slate-300 py-2 px-3 shrink-0 shadow-sm">
-    <div class="max-w-7xl mx-auto flex flex-col gap-1.5">
-      
-      <!-- Top Row: Title, Mode Switcher, Total Display -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <h1 class="text-base font-bold text-slate-800">
-            Base 10 Block Visualizer
-          </h1>
-          
-          <!-- Mode Selector for Place Value Chart Header -->
-          <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-300 text-xs">
-            <span class="text-slate-500 font-semibold px-1 text-[11px]">Chart Labels:</span>
-            <button id="btn-mode-standard" onclick="setLabelMode('standard')" class="px-2 py-0.5 rounded font-semibold transition bg-white text-slate-800 shadow-sm border border-slate-300">
-              Place Value
-            </button>
-            <button id="btn-mode-exponents" onclick="setLabelMode('exponents')" class="px-2 py-0.5 rounded font-semibold transition text-slate-600 hover:text-slate-900">
-              Exponents
-            </button>
-            <button id="btn-mode-expressions" onclick="setLabelMode('expressions')" class="px-2 py-0.5 rounded font-semibold transition text-slate-600 hover:text-slate-900">
-              Expressions
-            </button>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <div class="text-xs font-medium text-slate-600">
-            Total: <span id="display-number" class="font-mono font-bold text-slate-900 text-sm bg-slate-100 px-2 py-0.5 rounded border border-slate-300">1</span>
-          </div>
-          <button onclick="clearAll()" class="px-2.5 py-0.5 text-xs font-semibold rounded bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 transition">
-            Clear
-          </button>
-        </div>
+<body>
+  <header>
+    <div class="bar">
+      <h1>Base 10 Block Visualizer</h1>
+      <div class="modes" role="group" aria-label="Chart labels">
+        <button id="btn-mode-standard" aria-pressed="true" onclick="setLabelMode('standard')">Place Value</button>
+        <button id="btn-mode-exponents" aria-pressed="false" onclick="setLabelMode('exponents')">Exponents</button>
+        <button id="btn-mode-expressions" aria-pressed="false" onclick="setLabelMode('expressions')">Expressions</button>
       </div>
-
-      <!-- Bottom Row: Interactive Place Value Input Strip -->
-      <div class="overflow-x-auto custom-scrollbar py-2">
-        <div class="inline-flex items-center gap-1.5 min-w-max mx-auto w-full justify-center my-0.5">
-
-          <!-- Millions -->
-          <div id="card-millions" onclick="selectPlaceValue('millions')" class="pv-card flex flex-col items-center justify-between w-[130px] min-h-[92px] bg-purple-50 border-2 border-purple-400 hover:border-purple-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-millions" class="text-[10px] font-bold text-purple-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Millions</span>
-            <span id="sub-millions" class="text-[9px] text-purple-600 font-mono text-center pointer-events-none">1,000,000</span>
-            <input type="text" maxlength="1" id="pv-millions" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-purple-300 text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-500">
-          </div>
-
-          <!-- 100 Thousands -->
-          <div id="card-hundred-thousands" onclick="selectPlaceValue('hundred-thousands')" class="pv-card flex flex-col items-center justify-between w-[118px] min-h-[92px] bg-indigo-50 border-2 border-indigo-400 hover:border-indigo-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-hundred-thousands" class="text-[10px] font-bold text-indigo-700 uppercase text-center leading-tight pointer-events-none tracking-tight">100 Thou</span>
-            <span id="sub-hundred-thousands" class="text-[9px] text-indigo-600 font-mono text-center pointer-events-none">100,000</span>
-            <input type="text" maxlength="1" id="pv-hundred-thousands" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-indigo-300 text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          </div>
-
-          <!-- 10 Thousands -->
-          <div id="card-ten-thousands" onclick="selectPlaceValue('ten-thousands')" class="pv-card flex flex-col items-center justify-between w-[106px] min-h-[92px] bg-blue-50 border-2 border-blue-400 hover:border-blue-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-ten-thousands" class="text-[10px] font-bold text-blue-700 uppercase text-center leading-tight pointer-events-none tracking-tight">10 Thou</span>
-            <span id="sub-ten-thousands" class="text-[9px] text-blue-600 font-mono text-center pointer-events-none">10,000</span>
-            <input type="text" maxlength="1" id="pv-ten-thousands" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-blue-300 text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-
-          <!-- Thousands -->
-          <div id="card-thousands" onclick="selectPlaceValue('thousands')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-cyan-50 border-2 border-cyan-400 hover:border-cyan-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-thousands" class="text-[10px] font-bold text-cyan-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Thousands</span>
-            <span id="sub-thousands" class="text-[9px] text-cyan-600 font-mono text-center pointer-events-none">1,000</span>
-            <input type="text" maxlength="1" id="pv-thousands" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-cyan-300 text-cyan-900 focus:outline-none focus:ring-2 focus:ring-cyan-500">
-          </div>
-
-          <!-- Hundreds -->
-          <div id="card-hundreds" onclick="selectPlaceValue('hundreds')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-emerald-50 border-2 border-emerald-400 hover:border-emerald-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-hundreds" class="text-[10px] font-bold text-emerald-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Hundreds</span>
-            <span id="sub-hundreds" class="text-[9px] text-emerald-600 font-mono text-center pointer-events-none">100</span>
-            <input type="text" maxlength="1" id="pv-hundreds" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-emerald-300 text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          </div>
-
-          <!-- Tens -->
-          <div id="card-tens" onclick="selectPlaceValue('tens')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-amber-50 border-2 border-amber-400 hover:border-amber-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-tens" class="text-[10px] font-bold text-amber-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Tens</span>
-            <span id="sub-tens" class="text-[9px] text-amber-600 font-mono text-center pointer-events-none">10</span>
-            <input type="text" maxlength="1" id="pv-tens" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-amber-300 text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
-          </div>
-
-          <!-- Ones -->
-          <div id="card-ones" onclick="selectPlaceValue('ones')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-[#FF94CA]/20 border-2 border-[#FF94CA] hover:border-pink-500 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-ones" class="text-[10px] font-bold text-pink-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Ones</span>
-            <span id="sub-ones" class="text-[9px] text-pink-600 font-mono text-center pointer-events-none">1</span>
-            <input type="text" maxlength="1" id="pv-ones" value="1" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-pink-300 text-pink-900 focus:outline-none focus:ring-2 focus:ring-pink-500">
-          </div>
-
-          <!-- Decimal Point Separator -->
-          <div class="flex flex-col items-center justify-center px-1">
-            <div class="text-4xl font-black text-slate-700 select-none">.</div>
-          </div>
-
-          <!-- Tenths -->
-          <div id="card-tenths" onclick="selectPlaceValue('tenths')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-rose-50 border-2 border-rose-400 hover:border-rose-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-tenths" class="text-[10px] font-bold text-rose-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Tenths</span>
-            <span id="sub-tenths" class="text-[9px] text-rose-600 font-mono text-center pointer-events-none">1/10 = 0.1</span>
-            <input type="text" maxlength="1" id="pv-tenths" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-rose-300 text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
-          </div>
-
-          <!-- Hundredths -->
-          <div id="card-hundredths" onclick="selectPlaceValue('hundredths')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-fuchsia-50 border-2 border-fuchsia-400 hover:border-fuchsia-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-hundredths" class="text-[10px] font-bold text-fuchsia-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Hundredths</span>
-            <span id="sub-hundredths" class="text-[9px] text-fuchsia-600 font-mono text-center pointer-events-none">1/100 = 0.01</span>
-            <input type="text" maxlength="1" id="pv-hundredths" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-fuchsia-300 text-fuchsia-900 focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
-          </div>
-
-          <!-- Thousandths -->
-          <div id="card-thousandths" onclick="selectPlaceValue('thousandths')" class="pv-card flex flex-col items-center justify-between w-[98px] min-h-[92px] bg-violet-50 border-2 border-violet-400 hover:border-violet-600 cursor-pointer rounded-lg p-1.5 shrink-0 transition">
-            <span id="title-thousandths" class="text-[10px] font-bold text-violet-700 uppercase text-center leading-tight pointer-events-none tracking-tight">Thousandths</span>
-            <span id="sub-thousandths" class="text-[9px] text-violet-600 font-mono text-center pointer-events-none">1/1000 = 0.001</span>
-            <input type="text" maxlength="1" id="pv-thousandths" value="0" oninput="handleInput(this)" onfocus="this.select()" onclick="event.stopPropagation()"
-              class="w-10 h-8 text-center font-bold text-base rounded bg-white border border-violet-300 text-violet-900 focus:outline-none focus:ring-2 focus:ring-violet-500">
-          </div>
-
-        </div>
-      </div>
+      <div class="readout">Total <output id="display-number">1</output><button onclick="clearAll()">Clear</button></div>
     </div>
+    <div class="chart-scroll"><div class="chart" id="chart"></div></div>
   </header>
-
-  <!-- CANVAS AREA -->
-  <main class="relative flex-1 bg-slate-50 overflow-hidden cursor-grab active:cursor-grabbing" id="canvas-container">
-    <canvas id="blockCanvas" class="w-full h-full block"></canvas>
-
-    <!-- FLOATING ZOOM BAR -->
-    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white border border-slate-300 rounded-full px-4 py-2 shadow-lg flex items-center gap-3 text-xs">
-      <button onclick="manualZoom(0.7)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border border-slate-300 flex items-center justify-center text-base">
-        -
-      </button>
-      <span class="font-semibold text-slate-600">Zoom</span>
-      <button onclick="manualZoom(1.4)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border border-slate-300 flex items-center justify-center text-base">
-        +
-      </button>
-      <div class="h-4 w-px bg-slate-300"></div>
-      <button onclick="autoFitCamera()" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-medium transition">
-        Recenter
-      </button>
-      <button id="btn-fit-all" onclick="clearSelectionAndFitAll()" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-300 transition">
-        Fit All
-      </button>
+  <main id="canvas-container">
+    <canvas id="blockCanvas" aria-label="Three-dimensional place value blocks"></canvas>
+    <div class="zoom" role="group" aria-label="Board view">
+      <button onclick="manualZoom(0.7)" aria-label="Zoom out">−</button>Zoom<button onclick="manualZoom(1.4)" aria-label="Zoom in">+</button>
+      <button onclick="autoFitCamera()">Recenter</button><button id="btn-fit-all" onclick="clearSelectionAndFitAll()">Fit All</button>
     </div>
   </main>
 
@@ -191,7 +72,7 @@
         valDisplay: '1,000,000', 
         subDisplay: '1,000,000', 
         dim: [100, 100, 100], step: 10, 
-        topColor: '#C084FC', rightColor: '#9333EA', leftColor: '#7E22CE', labelColor: '#7E22CE' 
+        topColor: '#ac82db', rightColor: '#8f6cb6', leftColor: '#775a97', labelColor: '#433355'
       },
       { 
         id: 'hundred-thousands', 
@@ -201,7 +82,7 @@
         valDisplay: '100,000', 
         subDisplay: '100,000', 
         dim: [10, 100, 100], step: 10, 
-        topColor: '#818CF8', rightColor: '#4F46E5', leftColor: '#4338CA', labelColor: '#4338CA' 
+        topColor: '#c5db68', rightColor: '#a4b656', leftColor: '#889748', labelColor: '#4d5529'
       },
       { 
         id: 'ten-thousands', 
@@ -211,7 +92,7 @@
         valDisplay: '10,000', 
         subDisplay: '10,000', 
         dim: [10, 10, 100], step: 10, 
-        topColor: '#60A5FA', rightColor: '#2563EB', leftColor: '#1D4ED8', labelColor: '#1D4ED8' 
+        topColor: '#639df0', rightColor: '#5282c7', leftColor: '#446ca6', labelColor: '#273d5e'
       },
       { 
         id: 'thousands', 
@@ -221,7 +102,7 @@
         valDisplay: '1,000', 
         subDisplay: '1,000', 
         dim: [10, 10, 10], step: 1, 
-        topColor: '#22D3EE', rightColor: '#0891B2', leftColor: '#0E7490', labelColor: '#0E7490' 
+        topColor: '#40c6c1', rightColor: '#35a4a0', leftColor: '#2c8985', labelColor: '#194d4b'
       },
       { 
         id: 'hundreds', 
@@ -231,7 +112,7 @@
         valDisplay: '100', 
         subDisplay: '100', 
         dim: [1, 10, 10], step: 1, 
-        topColor: '#34D399', rightColor: '#059669', leftColor: '#047857', labelColor: '#047857' 
+        topColor: '#66bd7b', rightColor: '#559d66', leftColor: '#468255', labelColor: '#284a30'
       },
       { 
         id: 'tens', 
@@ -241,7 +122,7 @@
         valDisplay: '10', 
         subDisplay: '10', 
         dim: [1, 1, 10], step: 1, 
-        topColor: '#FBBF24', rightColor: '#D97706', leftColor: '#B45309', labelColor: '#B45309' 
+        topColor: '#f4ce4e', rightColor: '#cbab41', leftColor: '#a88e36', labelColor: '#5f501e'
       },
       { 
         id: 'ones', 
@@ -251,7 +132,7 @@
         valDisplay: '1', 
         subDisplay: '1', 
         dim: [1, 1, 1], step: 0, 
-        topColor: '#FF94CA', rightColor: '#E11D48', leftColor: '#BE123C', labelColor: '#BE123C' 
+        topColor: '#ed83b2', rightColor: '#c56d94', leftColor: '#a45a7b', labelColor: '#5c3345'
       },
       { 
         id: 'tenths', 
@@ -261,7 +142,7 @@
         valDisplay: '0.1', 
         subDisplay: '1/10 = 0.1', 
         dim: [0.1, 1, 1], step: 0.1, 
-        topColor: '#FB7185', rightColor: '#E11D48', leftColor: '#9F1239', labelColor: '#9F1239' 
+        topColor: '#f69a52', rightColor: '#cc8044', leftColor: '#aa6a39', labelColor: '#603c20'
       },
       { 
         id: 'hundredths', 
@@ -271,7 +152,7 @@
         valDisplay: '0.01', 
         subDisplay: '1/100 = 0.01', 
         dim: [0.1, 0.1, 1], step: 0.1, 
-        topColor: '#E879F9', rightColor: '#C026D3', leftColor: '#86198F', labelColor: '#86198F' 
+        topColor: '#bd8963', rightColor: '#9d7252', leftColor: '#825f44', labelColor: '#4a3527'
       },
       { 
         id: 'thousandths', 
@@ -281,7 +162,7 @@
         valDisplay: '0.001', 
         subDisplay: '1/1000 = 0.001', 
         dim: [0.1, 0.1, 0.1], step: 0, 
-        topColor: '#A78BFA', rightColor: '#7C3AED', leftColor: '#5B21B6', labelColor: '#5B21B6' 
+        topColor: '#a6b8c8', rightColor: '#8a99a6', leftColor: '#737f8a', labelColor: '#41484e'
       }
     ];
 
@@ -303,6 +184,14 @@
     }
 
     window.onload = function() {
+      const chart = document.getElementById('chart');
+      chart.innerHTML = PLACE_VALUES.map(pv => {
+        const decimal = pv.id === 'tenths' ? '<span class="decimal">.</span>' : '';
+        return decimal + `<div class="pv-card" id="card-${pv.id}" style="--hue:${pv.topColor}" onclick="selectPlaceValue('${pv.id}')">
+          <button class="place" aria-label="Focus on ${pv.name}"><span class="swatch"></span><span id="title-${pv.id}"></span><small id="sub-${pv.id}"></small></button>
+          <input id="pv-${pv.id}" aria-label="${pv.name} digit" type="text" inputmode="numeric" maxlength="1" value="${pv.id==='ones'?1:0}" onclick="event.stopPropagation()" oninput="handleInput(this)" onfocus="this.select()">
+        </div>`;
+      }).join('');
       canvas = document.getElementById('blockCanvas');
       ctx = canvas.getContext('2d');
       resizeCanvas();
@@ -316,9 +205,8 @@
     };
 
     function resizeCanvas() {
-      const container = document.getElementById('canvas-container');
-      canvas.width = container.clientWidth;
-      canvas.height = container.clientHeight;
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
       redraw();
     }
 
@@ -326,6 +214,7 @@
       const container = document.getElementById('canvas-container');
 
       container.addEventListener('mousedown', (e) => {
+        if (e.target !== canvas) return;
         isDragging = true;
         dragStart = { x: e.clientX, y: e.clientY };
         mouseUpStart = { x: e.clientX, y: e.clientY };
@@ -392,29 +281,17 @@
         const card = document.getElementById(`card-${pv.id}`);
         if (!card) return;
         
-        if (selectedPlaceId === pv.id) {
-          card.classList.add('bg-white', 'shadow-md', 'scale-105', 'z-10', 'brightness-110');
-          card.classList.remove('ring-4', 'ring-slate-800');
-        } else {
-          card.classList.remove('bg-white', 'shadow-md', 'scale-105', 'z-10', 'brightness-110', 'ring-4', 'ring-slate-800');
-        }
+        card.classList.toggle('selected', selectedPlaceId === pv.id);
+        card.querySelector('button').setAttribute('aria-pressed', String(selectedPlaceId === pv.id));
       });
     }
 
     function setLabelMode(mode) {
       currentLabelMode = mode;
       
-      const btnStandard = document.getElementById('btn-mode-standard');
-      const btnExponents = document.getElementById('btn-mode-exponents');
-      const btnExpressions = document.getElementById('btn-mode-expressions');
-
-      const activeClass = 'px-2.5 py-1 rounded font-semibold transition bg-white text-slate-800 shadow-sm border border-slate-300';
-      const inactiveClass = 'px-2.5 py-1 rounded font-semibold transition text-slate-600 hover:text-slate-900 border border-transparent';
-
-      btnStandard.className = mode === 'standard' ? activeClass : inactiveClass;
-      btnExponents.className = mode === 'exponents' ? activeClass : inactiveClass;
-      btnExpressions.className = mode === 'expressions' ? activeClass : inactiveClass;
-
+      for (const name of ['standard','exponents','expressions']) {
+        document.getElementById('btn-mode-'+name).setAttribute('aria-pressed',String(name===mode));
+      }
       renderChartHeaders();
       redraw();
     }
@@ -691,14 +568,16 @@
 
       [p1, p2, p3, p4, p5, p6, p7].forEach(pt => updateBounds(pt));
 
-      const isSelected = selectedPlaceId === pv.id;
-
-      const topCol = isSelected ? lightenColor(pv.topColor, 30) : pv.topColor;
-      const leftCol = isSelected ? lightenColor(pv.leftColor, 30) : pv.leftColor;
-      const rightCol = isSelected ? lightenColor(pv.rightColor, 30) : pv.rightColor;
+      ctx.lineJoin = "round";
+      const topCol = pv.topColor;
+      const leftCol = pv.leftColor;
+      const rightCol = pv.rightColor;
 
       // Top Face
-      ctx.fillStyle = topCol;
+      const glaze = ctx.createLinearGradient(p4.x,p4.y,p6.x,p6.y);
+      glaze.addColorStop(0,lightenColor(topCol,8));
+      glaze.addColorStop(1,topCol);
+      ctx.fillStyle = glaze;
       ctx.beginPath();
       ctx.moveTo(p4.x, p4.y); ctx.lineTo(p5.x, p5.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p7.x, p7.y);
       ctx.closePath(); ctx.fill();
@@ -815,9 +694,7 @@
       updateBounds({ x: topPos.x - bgWidth/2, y: topPos.y - 10 });
       updateBounds({ x: topPos.x + bgWidth/2, y: topPos.y + 8 });
 
-      const isSelected = selectedPlaceId === pv.id;
-
-      ctx.fillStyle = isSelected ? lightenColor(pv.labelColor, 30) : pv.labelColor;
+      ctx.fillStyle = pv.labelColor;
       ctx.beginPath();
       ctx.roundRect(topPos.x - bgWidth/2, topPos.y - 10, bgWidth, 18, 4);
       ctx.fill();
