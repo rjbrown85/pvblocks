@@ -35,12 +35,12 @@
     body > div { gap:12px; }
     body aside,body main { background:var(--paper); border:2px solid var(--rim); border-radius:22px; box-shadow:var(--raised); }
     body aside>div { background:transparent!important; }
-    body main { background-color:var(--paper); background-image:radial-gradient(#ceb4c355 1px,transparent 1px); background-size:20px 20px; }
+    body main { background-color:var(--paper); background-image:none; background-size:20px 20px; }
     #algorithm-board,#step-instruction { border:1px solid #ba93a9; border-radius:14px; }
     #step-instruction { background:#fbe3f0; color:var(--ink); font-size:14px; }
     body #btn-next,body button[onclick="buildSteps()"] { background:var(--ink); color:white; }
     @media(max-width:767px){ body { height:auto!important; min-height:100dvh; overflow:auto!important; } body main { min-height:52dvh; } body header>div { flex-wrap:wrap; } }
-  </style></head>
+  </style><style>:root{--subject-canvas:#F2A5CE;--subject-ink:#611240;--relief:inset 1px 2px 2px #ffffff80,inset -1px -3px 4px #00000015,0 3px 0 #24202445}body{background:var(--subject-canvas)!important;font-family:Arial,sans-serif}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #00668c;outline-offset:3px}button:not(.crossword-cell):not(.letter):not(.segment),.card-front,.card-back,.mode-card,.qcard,.answer,.setup-box,.win-card,.prompt,.glass-panel{border-radius:14px;box-shadow:var(--relief)}</style></head>
 <body class="bg-slate-100 text-slate-800 h-screen flex flex-col font-sans overflow-hidden">
 
   <!-- TOP HEADER -->
